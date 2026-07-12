@@ -4,6 +4,9 @@
 
 This project is a modular systematic trading system built with Python, Alpaca, pandas, Plotly, and Streamlit.
 
+https://drive.google.com/file/d/1yML4lTdwJiebiHBQRI7Tq8mENssmdCoh/view?usp=sharing
+Video DEMO ABOVE
+
 The system supports:
 
 - Historical market-data collection
