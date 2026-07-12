@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+logs/
+stored_data/
+.DS_Store
+.vscode/
