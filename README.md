@@ -1,24 +1,76 @@
 # Alpaca Systematic Trading System
 
-A modular systematic trading system built with **Python, Alpaca, pandas, Plotly, and Streamlit**.
+A modular end-to-end systematic trading system built with **Python, Alpaca, pandas, Plotly, and Streamlit**.
 
-[Watch the video demo](https://drive.google.com/file/d/1yML4lTdwJiebiHBQRI7Tq8mENssmdCoh/view?usp=sharing)
+The project integrates market-data collection, systematic signal generation, portfolio risk controls, historical backtesting, Alpaca paper-trading infrastructure, and an interactive monitoring dashboard.
 
-The project combines real market data, systematic signal generation, portfolio risk controls, historical backtesting, Alpaca paper-trading infrastructure, and a Streamlit monitoring dashboard.
+**[Watch the video demo](https://drive.google.com/file/d/1yML4lTdwJiebiHBQRI7Tq8mENssmdCoh/view?usp=sharing)**
+
+> **Project objective:** Build the infrastructure of a systematic trading workflow—from market-data ingestion and signal generation through risk management, backtesting, paper execution, and monitoring—rather than optimize a strategy solely to maximize historical returns.
+
+---
+
+## Dashboard
+
+The Streamlit interface supports:
+
+* Historical backtesting and performance analysis
+* Alpaca paper-account monitoring
+* Portfolio and position tracking
+* Market quote monitoring
+* Strategy signal and decision tracking
+* Order-status monitoring
+
+---
+
+## System Architecture
+
+```text
+Market Data
+    ↓
+Indicators
+    ↓
+Signal Generation
+    ↓
+Momentum Ranking
+    ↓
+Risk Controls
+    ↓
+Position Sizing
+    ↓
+Backtest / Paper Execution
+    ↓
+Monitoring Dashboard
+```
+
+The project is separated into independent modules:
+
+```text
+backtest/     Historical simulation and performance metrics
+data/         Alpaca historical data and live quote collection
+strategy/     Indicators, signals, and momentum ranking
+risk/         Position sizing and portfolio risk controls
+execution/    Paper orders, strategy cycles, and order monitoring
+ui/           Streamlit dashboard
+utils/        Logging and testing utilities
+```
+
+---
 
 ## Core Features
 
 * Historical market-data collection through Alpaca
 * Continuous quote polling
 * RSI, moving-average, ATR, momentum, and volatility calculations
-* Systematic buy and exit signals
+* Systematic entry and exit signals
+* Momentum-based opportunity ranking
 * Volatility-based position sizing
 * Portfolio and sector risk limits
 * Historical backtesting
-* Alpaca paper-account monitoring
+* Alpaca paper-account integration
 * Paper-order execution infrastructure
 * Order-status monitoring
-* Streamlit dashboard
+* Streamlit monitoring dashboard
 
 The system is configured for **Alpaca paper trading only**. API credentials are stored locally in `.env` and excluded from GitHub.
 
@@ -26,23 +78,25 @@ The system is configured for **Alpaca paper trading only**. API credentials are 
 
 ## Strategy
 
-The project uses a **long-only, momentum-filtered RSI mean-reversion strategy**.
+The project implements a **long-only, momentum-filtered RSI mean-reversion strategy**.
 
-The idea is to identify stocks that remain in a broader upward trend but experience temporary short-term weakness.
+The strategy attempts to identify stocks that remain within a broader upward trend but have experienced temporary short-term weakness.
+
+### Entry Conditions
 
 A buy signal is generated when:
 
 1. The 20-day moving average is above the 50-day moving average.
 2. The stock price is above the 50-day moving average.
 3. RSI falls below 40.
-4. RSI then crosses back above 40.
+4. RSI subsequently crosses back above 40.
 5. The trade passes portfolio risk checks.
 
-The moving averages act as a trend filter, while the RSI crossover attempts to capture a rebound after a temporary pullback.
+The moving averages act as a **trend filter**, while the RSI crossover attempts to capture a recovery following a temporary pullback.
 
 ### Momentum Ranking
 
-If several stocks generate signals at the same time, they are ranked using:
+When multiple stocks generate signals simultaneously, opportunities are ranked using:
 
 ```text
 Momentum Score =
@@ -55,19 +109,17 @@ The highest-ranked opportunities are evaluated first.
 
 ### Trading Universe
 
-The current universe is:
-
 ```text
 AVGO, MU, PLTR, ORCL, LMT, NOC, RTX, GD, XOM, WMT
 ```
 
-This provides exposure across technology, semiconductors, defense, energy, and consumer defensive stocks.
+The universe provides exposure across semiconductors, technology, defense, energy, and consumer defensive equities.
 
 ---
 
 ## Risk Management
 
-Position sizes are based on account equity and stock volatility.
+Position sizing is based on account equity and asset volatility.
 
 ```text
 Risk Budget = Account Equity × 1%
@@ -78,63 +130,31 @@ Risk-Based Shares =
 Risk Budget / Stop Distance
 ```
 
-The system also applies a maximum position cap:
+A maximum portfolio allocation is also applied:
 
 ```text
 Maximum Position Value =
 Account Equity × 10%
 ```
 
-The final position size is the smaller of the volatility-based quantity and the 10% portfolio cap.
+The final position size is the smaller of the volatility-based quantity and the maximum-position constraint.
 
-### Default Limits
+### Default Risk Limits
 
-* Risk per trade: **1%**
-* Maximum position: **10%**
-* Stop-loss: **2 ATR**
-* Profit target: **3 ATR**
-* Maximum open positions: **6**
-* Maximum positions per sector: **2**
-* Maximum sector exposure: **20%**
-* Long-only
-
----
-
-## System Architecture
-
-```text
-Market Data
-    ↓
-Indicators
-    ↓
-Signals
-    ↓
-Risk Management
-    ↓
-Position Sizing
-    ↓
-Backtest / Paper Execution
-    ↓
-Monitoring Dashboard
-```
-
-The project is separated into modules:
-
-```text
-backtest/    Historical simulation and performance metrics
-data/        Alpaca historical data and live quote collection
-strategy/    Indicators, signals, and momentum ranking
-risk/        Position sizing and portfolio risk controls
-execution/   Paper orders, strategy cycles, and order monitoring
-ui/          Streamlit dashboard
-utils/       Logging and testing utilities
-```
+* **Risk per trade:** 1%
+* **Maximum position:** 10% of portfolio
+* **Stop-loss:** 2 ATR
+* **Profit target:** 3 ATR
+* **Maximum open positions:** 6
+* **Maximum positions per sector:** 2
+* **Maximum sector exposure:** 20%
+* **Direction:** Long-only
 
 ---
 
-## Backtest Results
+## Backtest Results & Diagnostics
 
-The strategy was tested using real historical Alpaca data with **$100,000** of starting capital.
+The strategy was tested using historical Alpaca market data with **$100,000 of starting capital**.
 
 | Metric           |     Result |
 | ---------------- | ---------: |
@@ -147,15 +167,25 @@ The strategy was tested using real historical Alpaca data with **$100,000** of s
 | Average Loss     |   -$315.34 |
 | Profit Factor    |       0.58 |
 
-The strategy generated more winning trades than losing trades, but the average loss was substantially larger than the average win. As a result, overall performance was slightly negative.
+The strategy generated a **63.6% win rate**, but average losses were approximately three times larger than average wins. As a result, the strategy produced a slightly negative overall return despite generating more winning than losing trades.
 
-The parameters were intentionally **not optimized simply to improve the historical result**. This leaves room for further research into stop placement, profit targets, RSI thresholds, and momentum filters.
+This suggests that the primary area for further research is **payoff structure and exit calibration**, rather than simply increasing signal frequency.
+
+Parameters were intentionally **not optimized solely to improve the historical result**, reducing the temptation to overfit the strategy to one sample period.
+
+Future testing can examine the robustness of:
+
+* Stop placement
+* Profit targets
+* RSI thresholds
+* Momentum weighting
+* Trading-universe selection
+* Transaction costs
+* Out-of-sample performance
 
 ---
 
-## Dashboard
-
-The Streamlit dashboard includes three modes:
+## Dashboard Modes
 
 ### Backtest
 
@@ -171,14 +201,18 @@ Displays:
 
 ### Paper Trading
 
-Displays the connected Alpaca paper account:
+Connects directly to the Alpaca paper account and displays:
 
 * Cash
 * Equity
+* Portfolio value
 * Buying power
 * Current positions
 * Unrealized P&L
 * Open orders
+* Account trading status
+
+The dashboard is **read-only by default** and refreshing the interface does not submit orders.
 
 ### System Monitoring
 
@@ -194,28 +228,32 @@ Displays:
 
 ## Setup
 
-Install dependencies:
+Clone the repository and install dependencies:
 
 ```bash
+git clone https://github.com/mateocastan3da/Alpaca-Trading-Project.git
+cd Alpaca-Trading-Project
+
 python3 -m venv .venv
 source .venv/bin/activate
+
 python -m pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project root:
 
-```env
+```text
 ALPACA_API_KEY=YOUR_PAPER_API_KEY
 ALPACA_SECRET_KEY=YOUR_PAPER_SECRET_KEY
 ```
 
-Then launch the dashboard:
+Launch the dashboard:
 
 ```bash
 python -m streamlit run ui/dashboard.py --server.fileWatcherType none
 ```
 
-Open:
+Then open:
 
 ```text
 http://localhost:8501
@@ -223,7 +261,7 @@ http://localhost:8501
 
 ---
 
-## Security and Safety
+## Security & Safety
 
 API credentials are never hard-coded.
 
@@ -238,7 +276,7 @@ stored_data/
 .vscode/
 ```
 
-The Alpaca execution client is configured for **paper trading**, and automatic strategy order submission is disabled by default:
+The Alpaca execution client is restricted to **paper trading**, and automatic strategy order submission is disabled by default:
 
 ```python
 submit_orders=False
@@ -248,13 +286,14 @@ submit_orders=False
 
 ## Future Improvements
 
-Potential extensions include:
+Planned extensions include:
 
+* Benchmark comparison
+* Sharpe and additional risk-adjusted performance metrics
+* Transaction-cost and slippage modeling
+* Parameter-sensitivity analysis
+* Walk-forward and out-of-sample testing
 * WebSocket market-data streaming
-* Sharpe ratio and benchmark comparison
-* Parameter sensitivity testing
-* Walk-forward analysis
-* Transaction-cost modeling
 * Bracket orders
-* Machine-learning signals
+* Machine-learning signal research
 * Automated deployment
